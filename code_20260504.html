@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多多优选商城</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            transition: background 0.5s ease;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        body.bg-white { background: #fff; color:#333; }
+        body.bg-black { background: #000; color:#fff; }
+
+        /* 顶部导航 */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 55px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.1);
+            z-index: 99;
+        }
+        .menu-icon {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .menu-icon span {
+            display: block;
+            width: 26px;
+            height: 3px;
+            background: #333;
+            border-radius: 3px;
+        }
+        .header-title {
+            flex:1;
+            text-align:center;
+            font-size:18px;
+            font-weight:bold;
+            color:#e64340;
+        }
+
+        /* 侧边栏 */
+        .side-bar {
+            position: fixed;
+            top:0;
+            left:-280px;
+            width:280px;
+            height:100vh;
+            background:#fff;
+            box-shadow:2px 0 8px rgba(0,0,0,0.15);
+            transition:left 0.3s ease;
+            z-index:100;
+            padding:30px 20px;
+        }
+        .side-bar.show { left:0; }
+        .mask {
+            position:fixed;
+            top:0;left:0;
+            width:100%;height:100vh;
+            background:rgba(0,0,0,0.4);
+            z-index:99;
+            display:none;
+        }
+        .mask.show { display:block; }
+
+        /* 筛选栏 */
+        .filter {
+            margin-top:60px;
+            background:#fff;
+            display:flex;
+            justify-content: space-around;
+            padding:12px 0;
+        }
+        .filter-item {
+            font-size:15px;
+            color:#666;
+        }
+        .filter-item.active {
+            color:#e64340;
+            font-weight:bold;
+        }
+
+        /* 商品列表 两列 */
+        .goods-wrap {
+            padding:10px;
+            display:flex;
+            flex-wrap:wrap;
+            gap:10px;
+        }
+        .goods-item {
+            width:calc(50% - 5px);
+            background:#fff;
+            border-radius:12px;
+            overflow:hidden;
+            position:relative;
+        }
+        /* 秒杀标签 红色大圆角 */
+        .tag-seckill {
+            position:absolute;
+            top:8px;
+            left:8px;
+            background:#e64340;
+            color:#fff;
+            font-size:12px;
+            padding:3px 10px;
+            border-radius:20px;
+            z-index:2;
+        }
+        /* 0元购标签 圆角边框 */
+        .tag-zero {
+            position:absolute;
+            top:8px;
+            left:8px;
+            border:1.5px solid #e64340;
+            color:#e64340;
+            font-size:12px;
+            padding:2px 8px;
+            border-radius:20px;
+            background:#fff;
+            z-index:2;
+        }
+        .goods-img {
+            width:100%;
+            height:160px;
+            background:#f5f5f5;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:14px;
+            color:#999;
+        }
+        .goods-info {
+            padding:10px;
+        }
+        .goods-name {
+            font-size:14px;
+            color:#333;
+            line-height:1.5;
+            height:42px;
+            overflow:hidden;
+        }
+        .goods-price {
+            color:#e64340;
+            font-size:16px;
+            font-weight:bold;
+            margin-top:6px;
+        }
+
+        /* 商品详情弹窗 */
+        .detail-modal {
+            position:fixed;
+            bottom:0;
+            left:0;
+            width:100%;
+            background:#fff;
+            border-radius:20px 20px 0 0;
+            z-index:102;
+            padding:25px 20px;
+            display:none;
+        }
+        .detail-modal.show { display:block; }
+        .detail-name {
+            font-size:18px;
+            font-weight:bold;
+            color:#333;
+            margin-bottom:10px;
+        }
+        .detail-price {
+            font-size:22px;
+            color:#e64340;
+            margin-bottom:20px;
+        }
+        .buy-btn {
+            width:100%;
+            height:45px;
+            background:#e64340;
+            color:#fff;
+            border:none;
+            border-radius:25px;
+            font-size:16px;
+        }
+        .close-detail {
+            position:absolute;
+            top:15px;
+            right:20px;
+            font-size:24px;
+            color:#999;
+        }
+
+        /* 密码弹窗、订单、物流、设置样式精简保留可用 */
+        .modal {
+            position:fixed;
+            top:50%;left:50%;
+            transform:translate(-50%,-50%);
+            background:#fff;
+            border-radius:15px;
+            padding:25px;
+            width:85%;
+            max-width:350px;
+            z-index:103;
+            display:none;
+        }
+        .modal.show { display:block; }
+        .inp-pwd {
+            width:100%;
+            height:42px;
+            border:1px solid #ddd;
+            border-radius:8px;
+            text-align:center;
+            font-size:18px;
+            margin:15px 0;
+        }
+        .btn-row {
+            display:flex;
+            gap:10px;
+        }
+        .btn-row button {
+            flex:1;
+            height:40px;
+            border:none;
+            border-radius:8px;
+        }
+        .btn-ok { background:#e64340; color:#fff; }
+        .btn-no { background:#eee; color:#333; }
+
+        .ip-bar {
+            background:rgba(0,0,0,0.15);
+            text-align:center;
+            padding:8px;
+            color:#fff;
+            font-size:14px;
+            margin-top:10px;
+        }
+        .set-btn-fixed {
+            position:fixed;
+            bottom:20px;
+            right:20px;
+            background:#e64340;
+            color:#fff;
+            border:none;
+            padding:10px 18px;
+            border-radius:25px;
+            z-index:98;
+        }
+    </style>
+</head>
+<body>
+<!-- 顶部导航 -->
+<div class="header">
+    <div class="menu-icon" onclick="toggleSide()">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+    <div class="header-title" id="headTitle">多多优选商城</div>
+</div>
+
+<!-- 侧边栏 -->
+<div class="side-bar" id="sideBar">
+    <div style="font-size:20px;font-weight:bold;margin-bottom:30px;color:#333" id="setTitle">设置中心</div>
+    <div class="setting-title" id="bgSetText">背景切换</div>
+    <button class="setting-btn" onclick="bgGradient()">默认渐变</button>
+    <button class="setting-btn" onclick="bgWhite()">白色背景</button>
+    <button class="setting-btn" onclick="bgBlack()">黑色背景</button>
+    <div class="setting-title" id="langSetText">语言切换</div>
+    <button class="setting-btn" onclick="setZh()">中文</button>
+    <button class="setting-btn" onclick="setEn()">English</button>
+</div>
+<div class="mask" id="mask" onclick="toggleSide()"></div>
+
+<!-- 筛选栏 -->
+<div class="filter">
+    <div class="filter-item active" id="sort1">综合</div>
+    <div class="filter-item" id="sort2">价格从低到高</div>
+    <div class="filter-item" id="sort3">价格从高到低</div>
+</div>
+
+<!-- IP显示 -->
+<div class="ip-bar" id="ipBox">本机IP：加载中...</div>
+
+<!-- 商品列表 -->
+<div class="goods-wrap" id="goodsWrap"></div>
+
+<!-- 商品详情弹窗 -->
+<div class="detail-modal" id="detailModal">
+    <span class="close-detail" onclick="closeDetail()">×</span>
+    <div class="detail-name" id="detailName"></div>
+    <div class="detail-price" id="detailPrice"></div>
+    <button class="buy-btn" onclick="openPwdModal()">立即购买</button>
+</div>
+
+<!-- 输入密码弹窗 -->
+<div class="modal" id="pwdModal">
+    <div style="text-align:center;font-size:17px;margin-bottom:10px" id="pwdTip">请输入购买密码</div>
+    <input type="password" class="inp-pwd" id="pwdInput" placeholder="请输入密码">
+    <div class="btn-row">
+        <button class="btn-no" onclick="closePwdModal()">取消</button>
+        <button class="btn-ok" onclick="checkPwd()">确认购买</button>
+    </div>
+</div>
+
+<!-- 订单弹窗 -->
+<div class="modal" id="orderModal">
+    <div style="text-align:center;font-size:19px;color:green;margin-bottom:15px" id="orderSucc">购买成功！</div>
+    <div id="orderInfo"></div>
+    <button class="buy-btn" style="margin-top:15px" onclick="openLogistics()">查看物流</button>
+    <button class="btn-no" style="width:100%;margin-top:10px" onclick="closeOrder()">关闭</button>
+</div>
+
+<!-- 物流弹窗 -->
+<div class="modal" id="logisticsModal">
+    <div style="text-align:center;font-size:18px;margin-bottom:15px" id="logTitle">物流信息</div>
+    <div id="logInfo" style="line-height:1.8;color:#666"></div>
+    <button class="btn-no" style="width:100%;margin-top:15px" onclick="closeLogistics()">关闭</button>
+</div>
+
+<button class="set-btn-fixed" onclick="toggleSide()" id="setBtnText">设置</button>
+
+<script>
+// 20个商品数据
+const goodsList = [
+    {name:"iPhone 200 Pro Max 顶配旗舰",price:1999,tag:"seckill"},
+    {name:"网红辣条大礼包麻辣解馋小零食",price:29.9,tag:"zero"},
+    {name:"手撕面包整箱早餐充饥夜宵",price:39.9,tag:"zero"},
+    {name:"夹心饼干巧克力味休闲小吃",price:19.9,tag:"zero"},
+    {name:"薯片大包装超大整箱混合口味",price:45.9,tag:"zero"},
+    {name:"蛋黄酥雪媚娘糕点网红甜品",price:35.9,tag:"zero"},
+    {name:"牛肉干内蒙古风干手撕零食",price:89.9,tag:"zero"},
+    {name:"坚果礼盒年货干果大礼包",price:129,tag:"zero"},
+    {name:"螺蛳粉正宗柳州酸辣米粉",price:55.9,tag:"zero"},
+    {name:"泡面整箱桶装方便面速食",price:49.9,tag:"zero"},
+    {name:"酸奶饮品整箱乳酸菌饮料",price:39.9,tag:"zero"},
+    {name:"巧克力礼盒装送女友礼物",price:79.9,tag:"zero"},
+    {name:"海苔卷夹心脆儿童小零食",price:25.9,tag:"zero"},
+    {name:"鸡爪卤味泡椒凤爪即食小吃",price:36.9,tag:"zero"},
+    {name:"糯米糕桂花糕传统手工糕点",price:28.9,tag:"zero"},
+    {name:"可乐汽水整箱碳酸饮料",price:35.9,tag:"zero"},
+    {name:"棉花糖网红高颜值软糖",price:18.9,tag:"zero"},
+    {name:"瓜子花生组合坚果炒货",price:32.9,tag:"zero"},
+    {name:"芒果干草莓干水果果脯",price:42.9,tag:"zero"},
+    {name:"吐司面包全麦代餐饱腹食品",price:46.9,tag:"zero"}
+];
+
+let nowGoods = null;
+// 渲染商品
+function renderGoods(){
+    let wrap = document.getElementById("goodsWrap");
+    wrap.innerHTML = "";
+    goodsList.forEach((item,idx)=>{
+        let tagHtml = item.tag==="seckill" 
+            ? '<div class="tag-seckill">秒杀</div>' 
+            : '<div class="tag-zero">0元购</div>';
+        let html = `
+        <div class="goods-item" onclick="openDetail(${idx})">
+            ${tagHtml}
+            <div class="goods-img">商品图片</div>
+            <div class="goods-info">
+                <div class="goods-name">${item.name}</div>
+                <div class="goods-price">¥${item.price}</div>
+            </div>
+        </div>
+        `;
+        wrap.innerHTML += html;
+    });
+}
+renderGoods();
+
+// 打开商品详情
+function openDetail(idx){
+    nowGoods = goodsList[idx];
+    document.getElementById("detailName").innerText = nowGoods.name;
+    document.getElementById("detailPrice").innerText = "¥" + nowGoods.price;
+    document.getElementById("detailModal").classList.add("show");
+}
+function closeDetail(){
+    document.getElementById("detailModal").classList.remove("show");
+}
+
+// 密码相关
+const rightPwd = "5418";
+function openPwdModal(){
+    document.getElementById("detailModal").classList.remove("show");
+    document.getElementById("pwdModal").classList.add("show");
+    document.getElementById("pwdInput").value = "";
+}
+function closePwdModal(){
+    document.getElementById("pwdModal").classList.remove("show");
+}
+function checkPwd(){
+    let val = document.getElementById("pwdInput").value;
+    if(val === rightPwd){
+        closePwdModal();
+        createOrder();
+    }else{
+        alert("密码错误，无法购买！");
+    }
+}
+
+// 生成订单号
+function createOrder(){
+    let orderNo = "ORD" + Date.now() + Math.floor(Math.random()*1000);
+    document.getElementById("orderInfo").innerHTML = `
+        商品名称：${nowGoods.name}<br>
+        商品价格：¥${nowGoods.price}<br>
+        订单单号：${orderNo}<br>
+        下单时间：${new Date().toLocaleString()}
+    `;
+    document.getElementById("orderModal").classList.add("show");
+}
+function closeOrder(){
+    document.getElementById("orderModal").classList.remove("show");
+}
+
+// 物流信息
+function openLogistics(){
+    closeOrder();
+    document.getElementById("logInfo").innerHTML = `
+    2026-05-04 08:20  商家已接单，准备发货<br>
+    2026-05-04 12:15  商品已出库，正在打包<br>
+    2026-05-04 16:30  已到达快递转运中心<br>
+    2026-05-05 09:40  运输中，正在发往你所在城市<br>
+    2026-05-06 10:20  到达本地网点，即将派送<br>
+    2026-05-06 15:00  快递员正在派送，请注意查收
+    `;
+    document.getElementById("logisticsModal").classList.add("show");
+}
+function closeLogistics(){
+    document.getElementById("logisticsModal").classList.remove("show");
+}
+
+// 侧边栏开关
+function toggleSide(){
+    document.getElementById("sideBar").classList.toggle("show");
+    document.getElementById("mask").classList.toggle("show");
+}
+
+// 背景切换
+function bgGradient(){
+    document.body.style.background = "linear-gradient(135deg, #667eea, #764ba2)";
+    document.body.className = "";
+    toggleSide();
+}
+function bgWhite(){
+    document.body.className = "bg-white";
+    toggleSide();
+}
+function bgBlack(){
+    document.body.className = "bg-black";
+    toggleSide();
+}
+
+// 双语
+const langData = {
+    zh:{headTitle:"多多优选商城",setTitle:"设置中心",bgSetText:"背景切换",langSetText:"语言切换",pwdTip:"请输入购买密码",orderSucc:"购买成功！",logTitle:"物流信息",setBtnText:"设置"},
+    en:{headTitle:"Duoduo Mall",setTitle:"Settings",bgSetText:"Background",langSetText:"Language",pwdTip:"Please enter password",orderSucc:"Purchase Success!",logTitle:"Logistics",setBtnText:"Setting"}
+};
+function setZh(){
+    let d = langData.zh;
+    document.getElementById("headTitle").innerText = d.headTitle;
+    document.getElementById("setTitle").innerText = d.setTitle;
+    document.getElementById("bgSetText").innerText = d.bgSetText;
+    document.getElementById("langSetText").innerText = d.langSetText;
+    document.getElementById("pwdTip").innerText = d.pwdTip;
+    document.getElementById("orderSucc").innerText = d.orderSucc;
+    document.getElementById("logTitle").innerText = d.logTitle;
+    document.getElementById("setBtnText").innerText = d.setBtnText;
+    toggleSide();
+}
+function setEn(){
+    let d = langData.en;
+    document.getElementById("headTitle").innerText = d.headTitle;
+    document.getElementById("setTitle").innerText = d.setTitle;
+    document.getElementById("bgSetText").innerText = d.bgSetText;
+    document.getElementById("langSetText").innerText = d.langSetText;
+    document.getElementById("pwdTip").innerText = d.pwdTip;
+    document.getElementById("orderSucc").innerText = d.orderSucc;
+    document.getElementById("logTitle").innerText = d.setBtnText;
+    toggleSide();
+}
+
+// 获取IP
+fetch("https://api.ip.sb/geoip")
+.then(res=>res.json())
+.then(data=>{
+    document.getElementById("ipBox").innerText = "本机IP：" + data.ip;
+})
+.catch(()=>{
+    document.getElementById("ipBox").innerText = "本机IP：获取失败";
+});
+</script>
+</body>
+</html>
